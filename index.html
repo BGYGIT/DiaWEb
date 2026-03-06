@@ -1,291 +1,192 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>ID система</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мини-Дія</title>
 <style>
-
 body{
-font-family:Arial;
-background:#0f172a;
-margin:0;
-color:white;
-display:flex;
-justify-content:center;
-align-items:center;
-height:100vh;
+    font-family: Arial;
+    background:#f2f4f7;
+    margin:0;
+    color:#111;
 }
-
-.box{
-background:#1e293b;
-padding:25px;
-border-radius:15px;
-width:400px;
-max-width:95%;
-box-shadow:0 0 20px black;
+.container{
+    max-width: 500px;
+    margin:auto;
+    padding:20px;
 }
-
-h2{
-text-align:center;
+h1,h2,h3{text-align:center;color:#2c6bd9;}
+input,select,button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    font-size:16px;
 }
-
-input,select{
-width:100%;
-padding:10px;
-margin-top:10px;
-border-radius:8px;
-border:none;
-}
-
 button{
-width:100%;
-padding:12px;
-margin-top:12px;
-border:none;
-border-radius:8px;
-background:#3b82f6;
-color:white;
-font-size:16px;
-cursor:pointer;
+    background:#2c6bd9;
+    color:white;
+    border:none;
+    cursor:pointer;
 }
-
-button:hover{
-background:#2563eb;
-}
-
+button:hover{background:#1e50a5;}
 .card{
-background:#334155;
-padding:10px;
-border-radius:10px;
-margin-top:10px;
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    margin-top:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
 }
-
-.hidden{
-display:none;
-}
-
+.hidden{display:none;}
 .staffbtn{
-position:fixed;
-bottom:5px;
-right:5px;
-width:25px;
-height:25px;
-opacity:0.1;
+    position:fixed;
+    bottom:5px;
+    right:5px;
+    opacity:0.05;
+    width:25px;
+    height:25px;
 }
-
-@media(max-width:500px){
-
-.box{
-width:95%;
+@media(max-width:600px){
+    .container{padding:10px;}
+    h1{font-size:22px;}
 }
-
-}
-
 </style>
-
 </head>
-
 <body>
+<div class="container">
 
-<div class="box" id="login">
+<h1>Мини-Дія</h1>
 
-<h2>Вход</h2>
-
+<!-- Вход пользователя -->
+<h3>Вход</h3>
 <input id="loginInput" placeholder="Введите логин">
+<button onclick="loginUser()">Войти</button>
 
-<button onclick="login()">Войти</button>
+<div id="profile" class="hidden card"></div>
 
-</div>
-
-
-
-<div class="box hidden" id="profile">
-
-<h2>Ваш профиль</h2>
-
-<div id="profileData"></div>
-
-<button onclick="logout()">Выйти</button>
-
-</div>
-
-
-
-<div class="box hidden" id="staff">
-
-<h2>Персонал</h2>
-
+<!-- Регистрация скрыта для обычных -->
+<div id="staffPanel" class="hidden">
+<h2>Панель персонала</h2>
 <input id="name" placeholder="Имя">
-
-<label>Дата рождения</label>
 <input type="date" id="birth">
-
-<label>Пол</label>
 <select id="gender">
 <option>Мужской</option>
 <option>Женский</option>
 </select>
-
-<button onclick="register()">Зарегистрировать</button>
-
+<button onclick="registerPerson()">Зарегистрировать</button>
+<p style="text-align:center;color:gray;">ID и логин генерируются автоматически</p>
 <hr>
-
-<input id="search" placeholder="Поиск по ID">
-
-<button onclick="search()">Найти</button>
-
-<div id="result"></div>
-
+<input id="searchId" placeholder="Поиск по ID">
+<button onclick="searchPerson()">Найти</button>
+<div id="searchResult"></div>
 <hr>
-
 <h3>База людей</h3>
-
 <div id="database"></div>
+</div>
+
+<!-- Скрытая кнопка для открытия панели персонала -->
+<button class="staffbtn" onclick="staffLogin()">.</button>
 
 </div>
 
-<button class="staffbtn" onclick="staffLogin()">.</button>
-
 <script>
+let people = JSON.parse(localStorage.getItem("people")) || []
 
-let people=JSON.parse(localStorage.getItem("people"))||[]
+function save(){localStorage.setItem("people",JSON.stringify(people))}
 
-function save(){
-localStorage.setItem("people",JSON.stringify(people))
+function generateID(){return Math.floor(1000 + Math.random()*9000)}
+function generateLogin(){return "U"+Math.floor(10000 + Math.random()*90000)}
+
+function registerPerson(){
+    let name = document.getElementById("name").value
+    let birth = document.getElementById("birth").value
+    let gender = document.getElementById("gender").value
+    if(!name||!birth||!gender){alert("Заполните все поля");return}
+
+    let id = generateID()
+    let login = generateLogin()
+    let person = {id:id, login:login, name:name, birth:birth, gender:gender}
+    people.push(person)
+    save()
+    alert("Человек зарегистрирован\nID: "+id+"\nЛогин: "+login+"\nСообщите логин пользователю")
+    updateDatabase()
 }
 
-function random4(){
-return Math.floor(1000+Math.random()*9000)
+function loginUser(){
+    let login = document.getElementById("loginInput").value
+    let person = people.find(p=>p.login==login)
+    if(!person){alert("Аккаунт не найден");return}
+    document.getElementById("profile").classList.remove("hidden")
+    document.getElementById("profile").innerHTML=
+    "<b>ID:</b> "+person.id+"<br>"+
+    "<b>Имя:</b> "+person.name+"<br>"+
+    "<b>Дата рождения:</b> "+person.birth+"<br>"+
+    "<b>Пол:</b> "+person.gender
 }
 
-function randomLogin(){
-return "U"+Math.floor(10000+Math.random()*90000)
+function searchPerson(){
+    let id=document.getElementById("searchId").value
+    let p=people.find(x=>x.id==id)
+    if(!p){document.getElementById("searchResult").innerHTML="Не найдено";return}
+    document.getElementById("searchResult").innerHTML=
+    "<div class='card'>ID: "+p.id+"<br>"+
+    "Имя: "+p.name+"<br>"+
+    "Дата рождения: "+p.birth+"<br>"+
+    "Пол: "+p.gender+
+    "<br><button onclick='deletePerson("+p.id+")'>Удалить</button></div>"
 }
 
-function register(){
-
-let name=document.getElementById("name").value
-let birth=document.getElementById("birth").value
-let gender=document.getElementById("gender").value
-
-let id=random4()
-let login=randomLogin()
-
-let person={
-id:id,
-login:login,
-name:name,
-birth:birth,
-gender:gender
+function updateDatabase(){
+    let html=""
+    people.forEach(p=>{
+        html+="<div class='card'>ID:"+p.id+"<br>"+
+        "Имя:"+p.name+"<br>Дата:"+p.birth+"<br>Пол:"+p.gender+
+        "<br><button onclick='deletePerson("+p.id+")'>Удалить</button></div>"
+    })
+    document.getElementById("database").innerHTML=html
 }
 
-people.push(person)
-
-save()
-
-alert("Человек создан\nID: "+id+"\nЛогин: "+login)
-
-updateDB()
-
-}
-
-function login(){
-
-let login=document.getElementById("loginInput").value
-
-let person=people.find(p=>p.login==login)
-
-if(!person){
-alert("Не найдено")
-return
-}
-
-document.getElementById("login").classList.add("hidden")
-document.getElementById("profile").classList.remove("hidden")
-
-document.getElementById("profileData").innerHTML=
-
-"<div class='card'>"+
-"ID: "+person.id+"<br>"+
-"Имя: "+person.name+"<br>"+
-"Дата рождения: "+person.birth+"<br>"+
-"Пол: "+person.gender+
-"</div>"
-
-}
-
-function logout(){
-location.reload()
+function deletePerson(id){
+    people = people.filter(p=>p.id!=id)
+    save()
+    updateDatabase()
 }
 
 function staffLogin(){
-
-let pass=prompt("Пароль персонала")
-
-if(pass=="admin123"){
-
-document.getElementById("login").classList.add("hidden")
-document.getElementById("staff").classList.remove("hidden")
-
-updateDB()
-
+    let pass=prompt("Пароль персонала")
+    if(pass==="admin123"){
+        document.getElementById("staffPanel").classList.remove("hidden")
+        updateDatabase()
+        alert("Доступ персонала открыт")
+    }else{alert("Неверный пароль")}
 }
 
-}
-
-function search(){
-
-let id=document.getElementById("search").value
-
-let p=people.find(x=>x.id==id)
-
-if(!p){
-document.getElementById("result").innerHTML="Не найдено"
-return
-}
-
-document.getElementById("result").innerHTML=
-
-"<div class='card'>"+
-p.name+" | "+p.id+
-"<br><button onclick='del("+p.id+")'>Удалить</button></div>"
-
-}
-
-function del(id){
-
-people=people.filter(p=>p.id!=id)
-
-save()
-
-updateDB()
-
-}
-
-function updateDB(){
-
-let html=""
-
-people.forEach(p=>{
-
-html+=
-
-"<div class='card'>"+
-p.name+" | ID:"+p.id+
-"<br><button onclick='del("+p.id+")'>Удалить</button>"+
-"</div>"
-
-})
-
-document.getElementById("database").innerHTML=html
-
-}
-
+updateDatabase()
 </script>
-
 </body>
+<script type = "module" > 
+  // Импортируйте необходимые функции из соответствующих SDK.
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js" ; 
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-analytics.js" ; 
+  // TODO: Добавьте SDK для продуктов Firebase, которые вы хотите использовать
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Конфигурация Firebase вашего веб-приложения
+  // Для Firebase JS SDK версии 7.20.0 и выше measurementId является необязательным параметром.
+  const firebaseConfig = { 
+    apiKey : "AIzaSyDznMf6FKBCfAvkXQ4FczftCWU0XoA-sEk" , 
+    authDomain : "apkzone-cd046.firebaseapp.com" , 
+    projectId : "apkzone-cd046" , 
+    storageBucket : "apkzone-cd046.firebasestorage.app" , 
+    messagingSenderId : "689348352546" , 
+    appId : "1:689348352546:web:b097a9cf04fc3ab5b9487b" , 
+    measurementId : "G-8FY8KV7DQX" 
+  };
+
+  // Инициализация Firebase
+  const app = initializeApp ( firebaseConfig );
+  const analytics = getAnalytics ( app );
+</script>
 </html>
